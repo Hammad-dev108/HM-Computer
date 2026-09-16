@@ -94,10 +94,10 @@ const CartDrawer = memo(function CartDrawer({
       className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-sm transition-opacity animate-fadeIn"
       onClick={onClose}
     >
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="absolute inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10 w-full sm:w-auto justify-end">
         <div
           id="cart-drawer-panel"
-          className="w-screen max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col"
+          className="w-full sm:w-[420px] max-w-full sm:max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col h-full"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Drawer Header */}

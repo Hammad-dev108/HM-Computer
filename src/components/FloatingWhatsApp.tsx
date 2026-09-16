@@ -6,10 +6,10 @@ export default function FloatingWhatsApp() {
   const [showTooltip, setShowTooltip] = useState(true);
 
   return (
-    <div id="floating-whatsapp" className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2 pointer-events-auto print:hidden">
+    <div id="floating-whatsapp" className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2 pointer-events-auto print:hidden max-w-[calc(100vw-2.5rem)]">
       {/* Mini Help Bubble */}
       {showTooltip && (
-        <div className="relative bg-slate-900 border border-slate-700 text-white text-xs px-3.5 py-2 rounded-xl shadow-xl max-w-xs flex items-center gap-2 animate-bounce duration-1000">
+        <div className="relative bg-slate-900 border border-slate-700 text-white text-xs px-3.5 py-2 rounded-xl shadow-xl max-w-[260px] sm:max-w-xs flex items-center gap-2 animate-bounce duration-1000">
           <div className="flex-1">
             <span className="font-bold text-emerald-400 block text-[11px]">Need Advice or COD Help?</span>
             <span className="text-[11px] text-slate-300">Message HM Computer on WhatsApp</span>

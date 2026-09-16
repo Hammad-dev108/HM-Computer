@@ -22,7 +22,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
-const CART_STORAGE_KEY = 'hm_computer_cart_v1';
+const CART_STORAGE_KEY = 'hm_computer_cart_v2';
 const INITIAL_ITEMS_PER_PAGE = 8;
 
 export default function App() {
@@ -33,9 +33,14 @@ export default function App() {
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_ITEMS_PER_PAGE);
 
-  // Cart state with localStorage persistence
+  // Cart state with localStorage persistence - starts completely empty []
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
+      // Remove legacy storage key from older versions that may have stored demo items
+      if (typeof window !== 'undefined' && localStorage.getItem('hm_computer_cart_v1')) {
+        localStorage.removeItem('hm_computer_cart_v1');
+      }
+
       const saved = localStorage.getItem(CART_STORAGE_KEY);
       if (saved !== null) {
         const parsed = JSON.parse(saved);
@@ -44,13 +49,7 @@ export default function App() {
     } catch {
       // ignore JSON parse errors
     }
-    // Initial sample item for instant discovery
-    return [
-      {
-        product: PRODUCTS[0], // Kingston NV2 512GB NVMe SSD
-        quantity: 1,
-      },
-    ];
+    return [];
   });
 
   // Sync cart state with localStorage
@@ -366,8 +365,8 @@ export default function App() {
             </div>
           ) : (
             <>
-              {/* Product Grid - Rendering initial 8 items */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Product Grid - Responsive 1 col mobile, 2 col sm, 3 col md, 4 col lg */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 w-full">
                 {visibleProducts.map((product) => (
                   <ProductCard
                     key={product.id}
