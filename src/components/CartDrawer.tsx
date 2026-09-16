@@ -198,6 +198,10 @@ const CartDrawer = memo(function CartDrawer({
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src =
+                        'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=600&auto=format&fit=crop&q=80';
+                    }}
                     className="w-16 h-16 object-cover rounded-lg bg-slate-900 border border-slate-800 shrink-0"
                   />
                   <div className="flex-1 min-w-0 flex flex-col justify-between">

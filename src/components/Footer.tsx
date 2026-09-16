@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { POPULAR_CITIES } from '../data/products';
 import { CategoryId } from '../types';
+import { Lock } from 'lucide-react';
 import {
   STORE_EMAIL,
   STORE_LOCATION,
@@ -20,9 +21,10 @@ import {
 
 interface FooterProps {
   onSelectCategory: (cat: CategoryId) => void;
+  onOpenAdmin?: () => void;
 }
 
-const Footer = memo(function Footer({ onSelectCategory }: FooterProps) {
+const Footer = memo(function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
   return (
     <footer className="bg-slate-950 border-t border-slate-800 text-slate-400 text-xs">
       {/* Top Banner Feature Bar */}
@@ -222,8 +224,19 @@ const Footer = memo(function Footer({ onSelectCategory }: FooterProps) {
 
         {/* Bottom Copyright Strip */}
         <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
-          <div>
-            © {new Date().getFullYear()} HM Computer (Private) Limited. All rights reserved. Prices in PKR.
+          <div className="flex items-center gap-3">
+            <span>© {new Date().getFullYear()} HM Computer (Private) Limited. All rights reserved. Prices in PKR.</span>
+            {onOpenAdmin && (
+              <button
+                id="footer-admin-portal-link"
+                onClick={onOpenAdmin}
+                className="inline-flex items-center gap-1 text-slate-400 hover:text-cyan-400 transition-colors underline-offset-4 hover:underline cursor-pointer"
+                title="Store Staff &amp; Administrator Login"
+              >
+                <Lock className="w-3 h-3 text-cyan-500" />
+                <span>Admin Portal</span>
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-3 gap-y-1">
             <span className="text-cyan-400 font-medium">Online Store | Dispatching from Karachi, Pakistan</span>

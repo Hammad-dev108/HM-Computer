@@ -9,6 +9,7 @@ import {
   Star,
   Zap,
   Loader2,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { Product } from '../types';
 import {
@@ -22,20 +23,27 @@ interface ProductCardProps {
   product: Product;
   onAddToCart: (product: Product) => void;
   onQuickView: (product: Product) => void;
+  isCompared?: boolean;
+  onToggleCompare?: (product: Product) => void;
 }
 
 const ProductCard = memo(function ProductCard({
   product,
   onAddToCart,
   onQuickView,
+  isCompared = false,
+  onToggleCompare,
 }: ProductCardProps) {
   const [isAdded, setIsAdded] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
   const discountPercent = getDiscountPercentage(product.price, product.originalPrice);
 
+  const isProductInStock = product.inStock && (product.stockCount === undefined || product.stockCount > 0);
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!isProductInStock) return;
     onAddToCart(product);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1600);
@@ -76,7 +84,11 @@ const ProductCard = memo(function ProductCard({
           decoding="async"
           referrerPolicy="no-referrer"
           onLoad={() => setImageLoaded(true)}
-          onError={() => setImageLoaded(true)}
+          onError={(e) => {
+            setImageLoaded(true);
+            (e.target as HTMLImageElement).src =
+              'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=600&auto=format&fit=crop&q=80';
+          }}
           className={`w-full h-full object-cover object-center group-hover:scale-105 transition-all duration-300 ease-out ${
             imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
           }`}
@@ -113,8 +125,28 @@ const ProductCard = memo(function ProductCard({
           )}
         </div>
 
-        {/* Brand Tag Right */}
-        <div className="absolute top-3 right-3 z-20">
+        {/* Brand Tag & Compare Action Right */}
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+          {onToggleCompare && (
+            <button
+              id={`product-card-compare-btn-${product.id}`}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleCompare(product);
+              }}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all shadow-md backdrop-blur-md border ${
+                isCompared
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold ring-2 ring-cyan-400/40'
+                  : 'bg-slate-950/80 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border-slate-700/80'
+              }`}
+              title={isCompared ? 'Remove from comparison' : 'Compare this hardware'}
+              aria-pressed={isCompared}
+            >
+              <ArrowLeftRight className="w-3 h-3" />
+              <span>{isCompared ? 'Comparing' : 'Compare'}</span>
+            </button>
+          )}
           <span className="px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-mono text-slate-300 font-medium">
             {product.brand}
           </span>
@@ -144,10 +176,17 @@ const ProductCard = memo(function ProductCard({
             <span className="font-bold text-white text-xs">{product.rating.toFixed(1)}</span>
             <span className="text-slate-400 text-[11px]">({product.reviewsCount})</span>
           </div>
-          <span className="text-[11px] font-medium text-emerald-400 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            In Stock
-          </span>
+          {isProductInStock ? (
+            <span className="text-[11px] font-medium text-emerald-400 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              In Stock
+            </span>
+          ) : (
+            <span className="text-[11px] font-medium text-rose-400 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+              Out of Stock
+            </span>
+          )}
         </div>
 
         {/* Product Title */}
@@ -160,9 +199,36 @@ const ProductCard = memo(function ProductCard({
         </h3>
 
         {/* Short Specs Tag */}
-        <p className="text-xs text-slate-400 line-clamp-1 mb-3 font-mono bg-slate-950/50 px-2 py-1 rounded-md border border-slate-800">
+        <p className="text-xs text-slate-400 line-clamp-1 mb-2 font-mono bg-slate-950/50 px-2 py-1 rounded-md border border-slate-800">
           {product.shortSpecs}
         </p>
+
+        {/* Compare Checkbox Row */}
+        {onToggleCompare && (
+          <div className="flex items-center justify-between py-1 mb-2 border-y border-slate-800/60">
+            <label
+              htmlFor={`product-card-compare-chk-${product.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-300 hover:text-cyan-400 transition-colors w-full"
+            >
+              <input
+                id={`product-card-compare-chk-${product.id}`}
+                type="checkbox"
+                checked={!!isCompared}
+                onChange={() => onToggleCompare(product)}
+                className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-950 text-cyan-500 focus:ring-cyan-400 focus:ring-offset-slate-900 cursor-pointer accent-cyan-500"
+              />
+              <span className="text-[11px] font-medium flex items-center gap-1">
+                <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+                {isCompared ? (
+                  <span className="text-cyan-300 font-bold">In Comparison ({product.brand})</span>
+                ) : (
+                  <span className="text-slate-400">Compare Specs & Price</span>
+                )}
+              </span>
+            </label>
+          </div>
+        )}
 
         {/* Pricing in Pakistani Rupee */}
         <div className="mt-auto pt-2 mb-3">
@@ -196,13 +262,18 @@ const ProductCard = memo(function ProductCard({
           <button
             id={`product-add-to-cart-btn-${product.id}`}
             onClick={handleAddToCart}
+            disabled={!isProductInStock}
             className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl font-bold text-xs transition-all duration-200 active:scale-95 ${
-              isAdded
+              !isProductInStock
+                ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-75'
+                : isAdded
                 ? 'bg-emerald-600 text-white'
                 : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-md shadow-cyan-500/20'
             }`}
           >
-            {isAdded ? (
+            {!isProductInStock ? (
+              <span>Out of Stock</span>
+            ) : isAdded ? (
               <>
                 <Check className="w-4 h-4 stroke-[3]" />
                 <span>Added!</span>

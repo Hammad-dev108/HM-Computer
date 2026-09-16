@@ -10,6 +10,10 @@ import CartDrawer from './components/CartDrawer';
 import CheckoutModal from './components/CheckoutModal';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import Footer from './components/Footer';
+import AdminPinModal from './components/AdminPinModal';
+import AdminPanel from './components/AdminPanel';
+import CompareBar from './components/CompareBar';
+import ComparisonModal from './components/ComparisonModal';
 import { PRODUCTS, CATEGORIES } from './data/products';
 import { CartItem, CategoryId, Product } from './types';
 import { STORE_PHONE_RAW } from './utils/formatters';
@@ -19,11 +23,15 @@ import {
   Sparkles,
   PackageSearch,
   ChevronDown,
-  CheckCircle2
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 
 const CART_STORAGE_KEY = 'hm_computer_cart_v2';
+const PRODUCTS_STORAGE_KEY = 'hm_computer_products_v1';
+const COMPARE_STORAGE_KEY = 'hm_computer_compared_v1';
 const INITIAL_ITEMS_PER_PAGE = 8;
+const MAX_COMPARE_ITEMS = 3;
 
 export default function App() {
   // Navigation & Search state
@@ -32,6 +40,144 @@ export default function App() {
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'rating'>('featured');
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_ITEMS_PER_PAGE);
+
+  // Products state with localStorage persistence
+  const [products, setProducts] = useState<Product[]>(() => {
+    try {
+      const saved = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // fallback
+    }
+    return PRODUCTS;
+  });
+
+  // Sync products state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+    } catch {
+      // ignore storage quota error
+    }
+  }, [products]);
+
+  // Admin Portal & Authentication state
+  const [isAdminPinModalOpen, setIsAdminPinModalOpen] = useState(false);
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  // Open admin flow
+  const handleOpenAdmin = useCallback(() => {
+    if (isAdminAuthenticated) {
+      setIsAdminPanelOpen(true);
+    } else {
+      setIsAdminPinModalOpen(true);
+    }
+  }, [isAdminAuthenticated]);
+
+  // Product CRUD actions for Admin
+  const handleAddProduct = useCallback((newProduct: Product) => {
+    setProducts((prev) => [newProduct, ...prev]);
+  }, []);
+
+  const handleUpdateProduct = useCallback((updatedProduct: Product) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
+    );
+    setSelectedProduct((prev) => (prev?.id === updatedProduct.id ? updatedProduct : prev));
+    setCart((prevCart) =>
+      prevCart.map((item) =>
+        item.product.id === updatedProduct.id
+          ? { ...item, product: updatedProduct }
+          : item
+      )
+    );
+  }, []);
+
+  const handleDeleteProduct = useCallback((productId: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    setCart((prevCart) => prevCart.filter((item) => item.product.id !== productId));
+    setSelectedProduct((prev) => (prev?.id === productId ? null : prev));
+  }, []);
+
+  const handleResetDefaultProducts = useCallback(() => {
+    setProducts(PRODUCTS);
+    try {
+      localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(PRODUCTS));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Product Comparison state (max 3 items)
+  const [comparedProductIds, setComparedProductIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(COMPARE_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.slice(0, MAX_COMPARE_ITEMS);
+      }
+    } catch {
+      // ignore parse errors
+    }
+    return [];
+  });
+
+  const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
+
+  // Sync compared products to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(comparedProductIds));
+    } catch {
+      // ignore quota error
+    }
+  }, [comparedProductIds]);
+
+  // Memoized compared products list
+  const comparedProducts = useMemo(() => {
+    return comparedProductIds
+      .map((id) => products.find((p) => p.id === id))
+      .filter((p): p is Product => !!p);
+  }, [products, comparedProductIds]);
+
+  // Toggle product comparison
+  const handleToggleCompare = useCallback((product: Product) => {
+    setComparedProductIds((prev) => {
+      if (prev.includes(product.id)) {
+        return prev.filter((id) => id !== product.id);
+      }
+      if (prev.length >= MAX_COMPARE_ITEMS) {
+        setCompareNotice(`You can compare up to ${MAX_COMPARE_ITEMS} products at once. Remove one to add another.`);
+        setTimeout(() => setCompareNotice(null), 3800);
+        return prev;
+      }
+      return [...prev, product.id];
+    });
+  }, []);
+
+  const handleRemoveCompared = useCallback((productId: string) => {
+    setComparedProductIds((prev) => prev.filter((id) => id !== productId));
+  }, []);
+
+  const handleClearCompared = useCallback(() => {
+    setComparedProductIds([]);
+    setIsComparisonModalOpen(false);
+  }, []);
+
+  const handleOpenComparisonModal = useCallback(() => {
+    setIsComparisonModalOpen(true);
+  }, []);
+
+  const handleCloseComparisonModal = useCallback(() => {
+    setIsComparisonModalOpen(false);
+  }, []);
 
   // Cart state with localStorage persistence - starts completely empty []
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -78,7 +224,7 @@ export default function App() {
 
   // Filtered & Sorted products list
   const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter((product) => {
+    return products.filter((product) => {
       // Category match
       if (selectedCategory !== 'all' && product.category !== selectedCategory) {
         return false;
@@ -106,7 +252,7 @@ export default function App() {
       if (!a.featured && b.featured) return 1;
       return b.rating - a.rating;
     });
-  }, [selectedCategory, searchQuery, sortBy, onlyInStock]);
+  }, [products, selectedCategory, searchQuery, sortBy, onlyInStock]);
 
   // Visible sliced products to avoid rendering all items at once
   const visibleProducts = useMemo(() => {
@@ -234,6 +380,7 @@ export default function App() {
           onOpenCart={handleOpenCart}
           selectedCategory={selectedCategory}
           onSelectCategory={handleSelectCategory}
+          onOpenAdmin={handleOpenAdmin}
         />
 
         {/* 3. Hero Section */}
@@ -373,6 +520,8 @@ export default function App() {
                     product={product}
                     onAddToCart={(p) => handleAddToCart(p, 1)}
                     onQuickView={handleQuickView}
+                    isCompared={comparedProductIds.includes(product.id)}
+                    onToggleCompare={handleToggleCompare}
                   />
                 ))}
               </div>
@@ -458,7 +607,10 @@ export default function App() {
         <TrustSection />
 
         {/* 7. Footer */}
-        <Footer onSelectCategory={handleSelectCategory} />
+        <Footer
+          onSelectCategory={handleSelectCategory}
+          onOpenAdmin={handleOpenAdmin}
+        />
       </div>
 
       {/* 8. Slide-over Shopping Cart Drawer */}
@@ -486,9 +638,70 @@ export default function App() {
         product={selectedProduct}
         onClose={handleCloseDetailModal}
         onAddToCart={handleAddToCart}
+        isCompared={selectedProduct ? comparedProductIds.includes(selectedProduct.id) : false}
+        onToggleCompare={handleToggleCompare}
       />
 
-      {/* 11. Floating WhatsApp Quick Action Button */}
+      {/* 11. Store Admin Authentication PIN Modal */}
+      <AdminPinModal
+        isOpen={isAdminPinModalOpen}
+        onClose={() => setIsAdminPinModalOpen(false)}
+        onSuccess={() => {
+          setIsAdminAuthenticated(true);
+          setIsAdminPinModalOpen(false);
+          setIsAdminPanelOpen(true);
+        }}
+      />
+
+      {/* 12. Full Store Admin Management Panel (CRUD, Pricing, Stock) */}
+      <AdminPanel
+        isOpen={isAdminPanelOpen}
+        onClose={() => setIsAdminPanelOpen(false)}
+        products={products}
+        onAddProduct={handleAddProduct}
+        onUpdateProduct={handleUpdateProduct}
+        onDeleteProduct={handleDeleteProduct}
+        onResetCatalog={handleResetDefaultProducts}
+      />
+
+      {/* 13. Floating Compare Bar (Visible when items selected) */}
+      <CompareBar
+        comparedProducts={comparedProducts}
+        onRemove={handleRemoveCompared}
+        onClear={handleClearCompared}
+        onOpenComparison={handleOpenComparisonModal}
+        maxItems={MAX_COMPARE_ITEMS}
+      />
+
+      {/* 14. Side-by-Side Product Comparison Modal */}
+      <ComparisonModal
+        isOpen={isComparisonModalOpen}
+        onClose={handleCloseComparisonModal}
+        products={comparedProducts}
+        onRemoveProduct={handleRemoveCompared}
+        onAddToCart={(p) => handleAddToCart(p, 1)}
+        onQuickView={handleQuickView}
+      />
+
+      {/* Compare Limit Toast Notification */}
+      {compareNotice && (
+        <div
+          id="compare-limit-notice"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs border border-amber-300 animate-bounce"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{compareNotice}</span>
+          <button
+            onClick={() => setCompareNotice(null)}
+            className="ml-2 text-slate-950 hover:opacity-75"
+            aria-label="Dismiss notice"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* 15. Floating WhatsApp Quick Action Button */}
       <FloatingWhatsApp />
     </div>
   );

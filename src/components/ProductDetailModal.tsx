@@ -10,6 +10,7 @@ import {
   Zap,
   Info,
   Loader2,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { Product } from '../types';
 import {
@@ -22,12 +23,16 @@ interface ProductDetailModalProps {
   product: Product | null;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
+  isCompared?: boolean;
+  onToggleCompare?: (product: Product) => void;
 }
 
 const ProductDetailModal = memo(function ProductDetailModal({
   product,
   onClose,
   onAddToCart,
+  isCompared = false,
+  onToggleCompare,
 }: ProductDetailModalProps) {
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
@@ -86,7 +91,11 @@ const ProductDetailModal = memo(function ProductDetailModal({
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onLoad={() => setImageLoaded(true)}
-                onError={() => setImageLoaded(true)}
+                onError={(e) => {
+                  setImageLoaded(true);
+                  (e.target as HTMLImageElement).src =
+                    'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=600&auto=format&fit=crop&q=80';
+                }}
                 className={`w-full h-full object-cover transition-all duration-300 ease-out ${
                   imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
                 }`}
@@ -232,13 +241,18 @@ const ProductDetailModal = memo(function ProductDetailModal({
                 <button
                   id="modal-add-to-cart-btn"
                   onClick={handleAdd}
+                  disabled={!product.inStock || product.stockCount <= 0}
                   className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs transition-all active:scale-95 ${
-                    isAdded
+                    !product.inStock || product.stockCount <= 0
+                      ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-75'
+                      : isAdded
                       ? 'bg-emerald-600 text-white'
                       : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25'
                   }`}
                 >
-                  {isAdded ? (
+                  {!product.inStock || product.stockCount <= 0 ? (
+                    <span>Currently Out of Stock</span>
+                  ) : isAdded ? (
                     <>
                       <Check className="w-4 h-4 stroke-[3]" />
                       <span>Added to Cart!</span>
@@ -262,6 +276,21 @@ const ProductDetailModal = memo(function ProductDetailModal({
                   <span>Order via WhatsApp</span>
                 </a>
               </div>
+
+              {onToggleCompare && (
+                <button
+                  id="modal-toggle-compare-btn"
+                  onClick={() => onToggleCompare(product)}
+                  className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold border transition-all ${
+                    isCompared
+                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                      : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border-slate-700 hover:text-white'
+                  }`}
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{isCompared ? 'Item Added to Comparison Matrix (Remove)' : 'Add to Side-by-Side Comparison'}</span>
+                </button>
+              )}
             </div>
 
           </div>
